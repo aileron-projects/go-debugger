@@ -1,18 +1,20 @@
-# go-debugger
-
-**Go debugging utilities.**
+<!-- markdownlint-disable MD033 MD041 -->
 
 <div align="center">
 
-[![GoDoc](https://godoc.org/github.com/aileron-projects/go-debugger?status.svg)](http://godoc.org/github.com/aileron-projects/go-debugger)
-[![Test](https://github.com/aileron-projects/go-debugger/actions/workflows/test.yaml/badge.svg?branch=main)](https://github.com/aileron-projects/go-debugger/actions/workflows/test.yaml?query=branch%3Amain)
-[![License](https://img.shields.io/badge/License-Apache%202.0-yellow.svg)](./LICENSE)
+[![Release](https://img.shields.io/github/v/release/aileron-projects/go-debugger?sort=semver)](https://github.com/aileron-projects/go-debugger/releases)
+[![Reference](https://pkg.go.dev/badge/github.com/aileron-projects/go-debugger.svg)](https://pkg.go.dev/github.com/aileron-projects/go-debugger)
+[![DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/aileron-projects/go-debugger)
+[![Test](https://github.com/aileron-projects/go-debugger/actions/workflows/test.yaml/badge.svg)](https://github.com/aileron-projects/go/actions/workflows/test.yaml)
 
-[![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/aileron-projects/go-debugger)
-[![OpenSourceInsight](https://badgen.net/badge/open%2Fsource%2F/insight/cyan)](https://deps.dev/go/github.com%2Faileron-projects%2Fgo-debugger)
-[![OSS Insight](https://badgen.net/badge/OSS/Insight/orange)](https://ossinsight.io/analyze/aileron-projects/go-debugger)
+[![Insights](https://badgen.net/badge/Insights/open%2Fsource%2Finsights/cyan)](https://deps.dev/go/github.com%2Faileron-projects%2Fgo-debugger)
+[![Insights](https://badgen.net/badge/Insights/OSS%2FInsight/orange)](https://ossinsight.io/analyze/aileron-projects/go-debugger)
 
 </div>
+
+# go-debugger
+
+**Go debugging utilities.**
 
 ## Features
 
@@ -23,33 +25,7 @@
   - Error dumps with environemtnal variable `GO_DEBUGGER_DUMP_OUTPUT`.
 - Easy stack frames manipulation.
 
-## Tested Environments
-
-Operating System:
-
-- `Linux`: [ubuntu-latest](https://github.com/actions/runner-images)
-- `Windows`: [windows-latest](https://github.com/actions/runner-images)
-- `macOS`: [macos-latest](https://github.com/actions/runner-images)
-
-Architecture (Using QEMU on linux):
-
-- x86: `amd64`, `386`
-- arm: `arm/v5`, `arm/v6`, `arm/v7`, `arm64`
-- risc: `riscv64`, `loong64`
-- ppc: `ppc64`, `ppc64le`
-- mips: `mips`, `mips64`, `mips64le`, `mipsle`
-- ibm: `s390x`
-
-## Release Cycle
-
-- Releases are made as needed.
-- [Semantic Versioning](https://semver.org/) `vX.Y.Z` is used.
-
-## License
-
-[Apache-2.0](LICENSE)
-
-## Usage
+## Usages
 
 ### Object dumps
 
@@ -115,14 +91,24 @@ debugger.DumpErr("this is an example.", io.EOF)
 // ~~ stack trace omitted ~~~
 ```
 
-## Build Tags
+### Build Tags
 
 - `dump`: enables object dump output to work.
 - `dumperr`: enables error dump output to work.
 
-## Enviromental Variables
+### Enviromental Variables
 
 - `GO_DEBUGGER_DUMP_OUTPUT`: optionaly specifies object dump output destination. `stdout`, `stderr`, `discard` or `file`.
 - `GO_DEBUGGER_DUMP_PACKAGES`: optionaly filters go packages to output object dumps.
 - `GO_DEBUGGER_DUMPERR_OUTPUT`: optionaly specifies error dump output destination. `stdout`, `stderr`, `discard` or `file`.
 - `GO_DEBUGGER_DUMPERR_PACKAGES`: optionaly filters go packages to output error dumps.
+
+## Docs & Examples
+
+- GoDoc: <https://pkg.go.dev/github.com/aileron-projects/go-debugger>
+- Examples:
+  - [example_test.go](./example_test.go)
+  - dump objects: [examples/dump/](./examples/dump/)
+  - dump errors: [examples/dump_err/](./examples/dump_err/)
+
+## References
