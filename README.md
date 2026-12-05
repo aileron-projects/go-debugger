@@ -4,61 +4,77 @@
 
 [![Release](https://img.shields.io/github/v/release/aileron-projects/go-debugger?sort=semver)](https://github.com/aileron-projects/go-debugger/releases)
 [![Reference](https://pkg.go.dev/badge/github.com/aileron-projects/go-debugger.svg)](https://pkg.go.dev/github.com/aileron-projects/go-debugger)
-[![DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/aileron-projects/go-debugger)
 [![Test](https://github.com/aileron-projects/go-debugger/actions/workflows/test.yaml/badge.svg)](https://github.com/aileron-projects/go-debugger/actions/workflows/test.yaml)
-
-[![Insights](https://badgen.net/badge/Insights/open%2Fsource%2Finsights/cyan)](https://deps.dev/go/github.com%2Faileron-projects%2Fgo-debugger)
-[![Insights](https://badgen.net/badge/Insights/OSS%2FInsight/orange)](https://ossinsight.io/analyze/aileron-projects/go-debugger)
+[![Wiki](https://img.shields.io/badge/-DeepWiki-grey?logo=github)](https://deepwiki.com/aileron-projects/go-debugger)
+[![Insights](https://img.shields.io/badge/-OSS%20Insights-grey?logo=github)](https://deps.dev/go/github.com%2Faileron-projects%2Fgo-debugger)
 
 </div>
 
 # go-debugger
 
-**Go debugging utilities.**
+**Lightweight debugging utilities for Go.**
+
+Dump objects and errors with caller information, and switch them on/off with build tags.
+Debug calls can be left in the code: without the build tag, `Dump` and `DumpErr` do nothing.
 
 ## Features
 
-- Dump objects. On/off dumping with tag `-tags dump`.
-- Dump errors. On/off dumping with tag `-tags dumperr`.
-- Output destination can be cahnged to stdout, stderr, discard and files.
-  - Object dumps with environmental variable `GO_DEBUGGER_DUMP_OUTPUT`.
-  - Error dumps with environemtnal variable `GO_DEBUGGER_DUMP_OUTPUT`.
-- Easy stack frames manipulation.
+- **Object dumps** — pretty-printed via [go-spew](https://github.com/davecgh/go-spew), enabled with `-tags dump`.
+- **Error dumps** — error details plus stack trace, enabled with `-tags dumperr`.
+- **Caller info** — every dump includes package, file, function and line.
+- **Configurable output** — stdout, stderr, temp files or discard, via environment variables.
+- **Package filtering** — limit dumps to specific packages.
+- **Stack frame helpers** — `CallerFrame`, `CallerFrames`, `FrameLocation`, `FramesLocations`.
 
-## Usages
+## Installation
+
+```sh
+go get github.com/aileron-projects/go-debugger
+```
+
+## Quick Start
+
+```go
+package main
+
+import (
+    "io"
+
+    "github.com/aileron-projects/go-debugger"
+)
+
+func main() {
+    debugger.Dump("current value", map[string]int{"a": 1})
+    debugger.DumpErr("unexpected error", io.EOF)
+}
+```
+
+```sh
+go run -tags dump,dumperr .   # dumps enabled
+go run .                      # dumps are no-op
+```
+
+## Usage
 
 ### Object dumps
 
-2 Options to output object dumps.
-The function `Dump` works with build tag so it can work only when debugging.
-
-- `Dump` and `DumpTo` works with build tag `-tags dump`.
-- `DumpAlways` and `DumpAlwaysTo` works without any build tag.
-
-By default, `Dump` and `DumpAlways` output dumps to stdout.
-It can be changed by the environment variable `GO_DEBUGGER_DUMP_OUTPUT`.
-`GO_DEBUGGER_DUMP_OUTPUT` can take one of these values.
-
-- `stdout`: standard output
-- `stderr`: standard error output
-- `file`: file output (files created in system's temp directory)
-- `discard`: discard all output
+| Function                     | Build tag required |
+| ---------------------------- | ------------------ |
+| `Dump(msg, a...)`            | `dump`             |
+| `DumpTo(w, msg, a...)`       | `dump`             |
+| `DumpAlways(msg, a...)`      | none               |
+| `DumpAlwaysTo(w, msg, a...)` | none               |
 
 ```go
 val := struct {
     foo int
     bar string
-}{
-    foo: 123,
-    bar: "bar",
-}
+}{foo: 123, bar: "bar"}
 
 debugger.Dump("this is an example.", val)
 
-// Example output:
-// 
-// 2026-08-01 11:38:47 [DUMP] this is an example.
-//   | Caller: Pkg:github.com/aileron-projects/go-debugger_test File:example_test.go Func:Example Line:42
+// 2026-08-01 11:38:47 [DEBUGGER][DUMP] this is an example.
+//   | Caller: Pkg:main File:main.go Func:main Line:42
 //   | ┌── args[0]
 //   | (struct { foo int; bar string }) {
 //   |  foo: (int) 123,
@@ -66,49 +82,66 @@ debugger.Dump("this is an example.", val)
 //   | }
 ```
 
+The format can be customized through `debugger.DumpConfig` ([spew.ConfigState](https://pkg.go.dev/github.com/davecgh/go-spew/spew#ConfigState)).
+
 ### Error dumps
 
-Error dumps works just like object dumps.
-Use following function for error dumps.
-
-- `DumpErr` and `DumpErrTo` works with build tag `-tags dumperr`.
-- `DumpErrAlways` and `DumpErrAlwaysTo` works without any build tag.
-
-And use `GO_DEBUGGER_DUMPERR_OUTPUT` to change dump output destination.
+| Function                           | Build tag required |
+| ---------------------------------- | ------------------ |
+| `DumpErr(msg, errs...)`            | `dumperr`          |
+| `DumpErrTo(w, msg, errs...)`       | `dumperr`          |
+| `DumpErrAlways(msg, errs...)`      | none               |
+| `DumpErrAlwaysTo(w, msg, errs...)` | none               |
 
 ```go
 debugger.DumpErr("this is an example.", io.EOF)
 
-// Example output:
-// 
 // 2026-08-01 11:49:40 [DEBUGGER][DUMPERR] this is an example.
-//   | Caller: Pkg:github.com/aileron-projects/go-debugger_test File:example_test.go Func:Example Line:36
+//   | Caller: Pkg:main File:main.go Func:main Line:36
 //   | ┌── Error: EOF
 //   | (*errors.errorString)(EOF)
 //   | ┌── Stack Trace:
 //   | goroutine 1 [running]:
-//   | github.com/aileron-projects/go-debugger.dumpErr({0x7ff6afbde608, 0x1615158b2058}, {0x7ff6afa4598e, 0x13}, {0x1615158d7a48, 0x1, 0x1615158c63f0?})
-// ~~ stack trace omitted ~~~
+//   | ...
 ```
 
-### Build Tags
+The format can be customized through `debugger.DumpErrConfig`.
 
-- `dump`: enables object dump output to work.
-- `dumperr`: enables error dump output to work.
+### Stack frames
 
-### Enviromental Variables
+```go
+loc := debugger.FrameLocation(debugger.CallerFrame(0))
+fmt.Println(loc.String()) // Pkg:main File:main.go Func:main Line:10
+```
 
-- `GO_DEBUGGER_DUMP_OUTPUT`: optionaly specifies object dump output destination. `stdout`, `stderr`, `discard` or `file`.
-- `GO_DEBUGGER_DUMP_PACKAGES`: optionaly filters go packages to output object dumps.
-- `GO_DEBUGGER_DUMPERR_OUTPUT`: optionaly specifies error dump output destination. `stdout`, `stderr`, `discard` or `file`.
-- `GO_DEBUGGER_DUMPERR_PACKAGES`: optionaly filters go packages to output error dumps.
+## Configuration
+
+### Build tags
+
+| Tag       | Effect                             |
+| --------- | ---------------------------------- |
+| `dump`    | Enables `Dump` and `DumpTo`.       |
+| `dumperr` | Enables `DumpErr` and `DumpErrTo`. |
+
+### Environment variables
+
+| Variable                       | Description                                                              |
+| ------------------------------ | ------------------------------------------------------------------------ |
+| `GO_DEBUGGER_DUMP_OUTPUT`      | Output of object dumps: `stdout` (default), `stderr`, `file`, `discard`. |
+| `GO_DEBUGGER_DUMP_PACKAGES`    | Comma-separated package names to dump. Empty means all packages.         |
+| `GO_DEBUGGER_DUMPERR_OUTPUT`   | Output of error dumps: `stdout` (default), `stderr`, `file`, `discard`.  |
+| `GO_DEBUGGER_DUMPERR_PACKAGES` | Comma-separated package names to dump. Empty means all packages.         |
+
+With `file`, dumps are written to `go-dump-*.log` / `go-dumperr-*.log` in the system temp directory.
+An unknown value causes a panic at initialization.
+
+```sh
+GO_DEBUGGER_DUMP_OUTPUT=stderr GO_DEBUGGER_DUMP_PACKAGES=main go run -tags dump .
+```
 
 ## Docs & Examples
 
 - GoDoc: <https://pkg.go.dev/github.com/aileron-projects/go-debugger>
-- Examples:
-  - [example_test.go](./example_test.go)
-  - dump objects: [examples/dump/](./examples/dump/)
-  - dump errors: [examples/dump_err/](./examples/dump_err/)
-
-## References
+- [example_test.go](./example_test.go)
+- Object dumps: [examples/dump/](./examples/dump/)
+- Error dumps: [examples/dump_err/](./examples/dump_err/)
