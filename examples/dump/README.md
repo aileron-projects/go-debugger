@@ -24,7 +24,7 @@ It does not show the profile of `alice` because `Dump` requires the tag.
 
 ```txt
 2026-08-01 11:13:16 [DEBUGGER][DUMP] dump always profile
-  | Caller: Pkg:main File:main.go Func:main Line:31
+  | Caller: Pkg:main Func:main File:/path/to/go-debugger/examples/dump/main.go:31
   | ┌── args[0]
   | (*main.profile)({
   |  name: (string) (len=3) "bob",
@@ -54,7 +54,7 @@ It shows both profiles of `alice` and `bob`.
 
 ```txt
 2026-08-01 11:11:30 [DEBUGGER][DUMP] dump profile
-  | Caller: Pkg:main File:main.go Func:main Line:28
+  | Caller: Pkg:main Func:main File:/path/to/go-debugger/examples/dump/main.go:28
   | ┌── args[0]
   | (*main.profile)({
   |  name: (string) (len=5) "alice",
@@ -70,7 +70,7 @@ It shows both profiles of `alice` and `bob`.
   |  }
   | })
 2026-08-01 11:11:30 [DEBUGGER][DUMP] dump always profile
-  | Caller: Pkg:main File:main.go Func:main Line:31
+  | Caller: Pkg:main Func:main File:/path/to/go-debugger/examples/dump/main.go:31
   | ┌── args[0]
   | (*main.profile)({
   |  name: (string) (len=3) "bob",

@@ -19,27 +19,57 @@ func TestFrameLocation(t *testing.T) {
 		"empty frame": {
 			frame: runtime.Frame{},
 			want:  debugger.Location{},
-			str:   "Pkg: File: Func: Line:0",
+			str:   "Pkg: Func: File::0",
 		},
 		"non empty frame": {
 			frame: runtime.Frame{PC: 123, Function: "foo/bar.testFunc", File: "foo/bar/test.go", Line: 100},
-			want:  debugger.Location{Pkg: "foo/bar", File: "test.go", Func: "testFunc", Line: 100},
-			str:   "Pkg:foo/bar File:test.go Func:testFunc Line:100",
+			want:  debugger.Location{Pkg: "foo/bar", File: "foo/bar/test.go", Func: "testFunc", Line: 100},
+			str:   "Pkg:foo/bar Func:testFunc File:foo/bar/test.go:100",
 		},
 		"inline func": {
 			frame: runtime.Frame{PC: 123, Function: "foo/bar.testFunc.func1", File: "foo/bar/test.go", Line: 100},
-			want:  debugger.Location{Pkg: "foo/bar", File: "test.go", Func: "testFunc.func1", Line: 100},
-			str:   "Pkg:foo/bar File:test.go Func:testFunc.func1 Line:100",
+			want:  debugger.Location{Pkg: "foo/bar", File: "foo/bar/test.go", Func: "testFunc.func1", Line: 100},
+			str:   "Pkg:foo/bar Func:testFunc.func1 File:foo/bar/test.go:100",
 		},
 		"short func name": {
 			frame: runtime.Frame{PC: 123, Function: "bar.testFunc", File: "test.go", Line: 100},
 			want:  debugger.Location{Pkg: "bar", File: "test.go", Func: "testFunc", Line: 100},
-			str:   "Pkg:bar File:test.go Func:testFunc Line:100",
+			str:   "Pkg:bar Func:testFunc File:test.go:100",
 		},
-		"short file name": {
-			frame: runtime.Frame{PC: 123, Function: "foo/bar.testFunc", File: "baz/test.go", Line: 100},
-			want:  debugger.Location{Pkg: "foo/bar", File: "baz/test.go", Func: "testFunc", Line: 100},
-			str:   "Pkg:foo/bar File:baz/test.go Func:testFunc Line:100",
+		"absolute file path": {
+			frame: runtime.Frame{PC: 123, Function: "foo/bar.testFunc", File: "/home/user/src/bar/test.go", Line: 100},
+			want:  debugger.Location{Pkg: "foo/bar", File: "/home/user/src/bar/test.go", Func: "testFunc", Line: 100},
+			str:   "Pkg:foo/bar Func:testFunc File:/home/user/src/bar/test.go:100",
+		},
+		"main package": {
+			frame: runtime.Frame{PC: 123, Function: "main.main", File: "/home/user/src/app/main.go", Line: 100},
+			want:  debugger.Location{Pkg: "main", File: "/home/user/src/app/main.go", Func: "main", Line: 100},
+			str:   "Pkg:main Func:main File:/home/user/src/app/main.go:100",
+		},
+		"dot in last path element": {
+			frame: runtime.Frame{PC: 123, Function: "gopkg.in/yaml%2ev3.Marshal", File: "/go/pkg/mod/gopkg.in/yaml.v3@v3.0.1/yaml.go", Line: 100},
+			want:  debugger.Location{Pkg: "gopkg.in/yaml.v3", File: "/go/pkg/mod/gopkg.in/yaml.v3@v3.0.1/yaml.go", Func: "Marshal", Line: 100},
+			str:   "Pkg:gopkg.in/yaml.v3 Func:Marshal File:/go/pkg/mod/gopkg.in/yaml.v3@v3.0.1/yaml.go:100",
+		},
+		"module cache path": {
+			frame: runtime.Frame{PC: 123, Function: "github.com/davecgh/go-spew/spew.handleMethods", File: "/home/user/go/pkg/mod/github.com/davecgh/go-spew@v1.1.1/spew/common.go", Line: 100},
+			want:  debugger.Location{Pkg: "github.com/davecgh/go-spew/spew", File: "/home/user/go/pkg/mod/github.com/davecgh/go-spew@v1.1.1/spew/common.go", Func: "handleMethods", Line: 100},
+			str:   "Pkg:github.com/davecgh/go-spew/spew Func:handleMethods File:/home/user/go/pkg/mod/github.com/davecgh/go-spew@v1.1.1/spew/common.go:100",
+		},
+		"method": {
+			frame: runtime.Frame{PC: 123, Function: "example.com/x/foo%2ev2.(*T).M", File: "/src/foo.v2/foo.go", Line: 100},
+			want:  debugger.Location{Pkg: "example.com/x/foo.v2", File: "/src/foo.v2/foo.go", Func: "(*T).M", Line: 100},
+			str:   "Pkg:example.com/x/foo.v2 Func:(*T).M File:/src/foo.v2/foo.go:100",
+		},
+		"generic func": {
+			frame: runtime.Frame{PC: 123, Function: "foo/bar.Gen[...]", File: "/src/bar/gen.go", Line: 100},
+			want:  debugger.Location{Pkg: "foo/bar", File: "/src/bar/gen.go", Func: "Gen[...]", Line: 100},
+			str:   "Pkg:foo/bar Func:Gen[...] File:/src/bar/gen.go:100",
+		},
+		"malformed escape": {
+			frame: runtime.Frame{PC: 123, Function: "foo/b%zzar.F", File: "a.go", Line: 100},
+			want:  debugger.Location{Pkg: "foo/b%zzar", File: "a.go", Func: "F", Line: 100},
+			str:   "Pkg:foo/b%zzar Func:F File:a.go:100",
 		},
 	}
 	for name, tc := range testCases {
