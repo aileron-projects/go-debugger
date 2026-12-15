@@ -52,27 +52,31 @@ type prefixWriter struct {
 	prefix  []byte
 }
 
+// Write writes p to the underlying writer with the prefix.
+// The returned n is the number of bytes written from p, not including the prefix,
+// as required by [io.Writer]. It stops at the first error of the underlying writer.
 func (pw *prefixWriter) Write(p []byte) (n int, err error) {
 	for len(p) > 0 {
-		if i := bytes.IndexByte(p, '\n'); i >= 0 {
-			if pw.newline {
-				nn, _ := pw.w.Write(pw.prefix)
-				n += nn
+		if pw.newline {
+			if _, err := pw.w.Write(pw.prefix); err != nil {
+				return n, err
 			}
-			nn, _ := pw.w.Write(p[:i+1])
-			n += nn
-			p = p[i+1:]
-			pw.newline = true
-		} else {
-			if pw.newline {
-				nn, _ := pw.w.Write(pw.prefix)
-				n += nn
-			}
-			nn, _ := pw.w.Write(p)
-			n += nn
-			p = nil
 			pw.newline = false
 		}
+		line := p
+		if i := bytes.IndexByte(p, '\n'); i >= 0 {
+			line = p[:i+1]
+		}
+		nn, err := pw.w.Write(line)
+		n += nn
+		if err != nil {
+			return n, err
+		}
+		if nn < len(line) {
+			return n, io.ErrShortWrite
+		}
+		pw.newline = line[len(line)-1] == '\n'
+		p = p[len(line):]
 	}
 	return n, nil
 }

@@ -87,7 +87,7 @@ func dumpErr(w io.Writer, msg string, errs ...error) {
 		return
 	}
 
-	stack := make([]byte, 1<<13) // Read at most 8 KiB.
+	stack := make([]byte, 1<<14) // Read at most 16 KiB.
 	n := runtime.Stack(stack, false)
 
 	_, _ = w.Write([]byte(time.Now().Format(time.DateTime) + " [DEBUGGER][DUMPERR] " + msg + "\n"))
