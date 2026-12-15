@@ -1,4 +1,4 @@
-<!-- markdownlint-disable MD033 MD041 -->
+<!-- markdownlint-disable MD013 MD033 MD041 -->
 
 <div align="center">
 
@@ -21,7 +21,7 @@ Debug calls can be left in the code: without the build tags, `Dump` and `DumpErr
 
 - **Object dumps** — pretty-printed via [go-spew](https://github.com/davecgh/go-spew), enabled with `-tags dump`.
 - **Error dumps** — error details plus stack trace, enabled with `-tags dumperr`.
-- **Caller info** — every dump includes package, file, function and line.
+- **Caller info** — every dump includes package, `file:line` and function. `file:line` can be opened directly from most IDEs.
 - **Configurable output** — stdout, stderr, temp files or discard, via environment variables.
 - **Package filtering** — output dumps only from specific packages.
 - **Stack frame helpers** — `CallerFrame`, `CallerFrames`, `FrameLocation`, `FramesLocations`.
@@ -74,7 +74,7 @@ val := struct {
 debugger.Dump("this is an example.", val)
 
 // 2026-08-01 11:38:47 [DEBUGGER][DUMP] this is an example.
-//   | Caller: Pkg:main File:main.go Func:main Line:42
+//   | Caller: Pkg:main Func:main File:/path/to/myapp/main.go:42
 //   | ┌── args[0]
 //   | (struct { foo int; bar string }) {
 //   |  foo: (int) 123,
@@ -97,7 +97,7 @@ The format can be customized through `debugger.DumpConfig` ([spew.ConfigState](h
 debugger.DumpErr("this is an example.", io.EOF)
 
 // 2026-08-01 11:49:40 [DEBUGGER][DUMPERR] this is an example.
-//   | Caller: Pkg:main File:main.go Func:main Line:36
+//   | Caller: Pkg:main Func:main File:/path/to/myapp/main.go:36
 //   | ┌── Error: EOF
 //   | (*errors.errorString)(EOF)
 //   | ┌── Stack Trace:
@@ -111,8 +111,11 @@ The format can be customized through `debugger.DumpErrConfig`.
 
 ```go
 loc := debugger.FrameLocation(debugger.CallerFrame(0))
-fmt.Println(loc.String()) // Pkg:main File:main.go Func:main Line:10
+fmt.Println(loc.String()) // Pkg:main Func:main File:/path/to/myapp/main.go:10
 ```
+
+`File` is the source file path reported by the Go runtime.
+It is an absolute path, or a path starting with the module path when built with `-trimpath`.
 
 ## Configuration
 

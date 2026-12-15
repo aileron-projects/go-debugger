@@ -1,6 +1,7 @@
 package debugger
 
 import (
+	"net/url"
 	"runtime"
 	"strconv"
 	"strings"
@@ -12,7 +13,8 @@ type Location struct {
 	// Pkg is the package import path (e.g. "github.com/foo/bar").
 	// It is "main" for the main package.
 	Pkg string `json:"pkg" msgpack:"pkg" xml:"pkg" yaml:"pkg"`
-	// File is the source file path.
+	// File is the source file path as reported by the runtime.
+	// It is an absolute path unless built with "-trimpath".
 	File string `json:"file" msgpack:"file" xml:"file" yaml:"file"`
 	// Func is the function name without the package path.
 	// Methods and closures are included, e.g. "(*T).Method" or "main.func1".
@@ -22,17 +24,18 @@ type Location struct {
 }
 
 // String returns the location in the form
-// "Pkg:<pkg> File:<file> Func:<func> Line:<line>".
+// "Pkg:<pkg> Func:<func> File:<file>:<line>".
+// The "<file>:<line>" form can be opened directly by most IDEs and editors.
 func (l *Location) String() string {
 	var builder strings.Builder
 	builder.Grow(80)
 	builder.WriteString("Pkg:")
 	builder.WriteString(l.Pkg)
-	builder.WriteString(" File:")
-	builder.WriteString(l.File)
 	builder.WriteString(" Func:")
 	builder.WriteString(l.Func)
-	builder.WriteString(" Line:")
+	builder.WriteString(" File:")
+	builder.WriteString(l.File)
+	builder.WriteByte(':')
 	builder.WriteString(strconv.Itoa(l.Line))
 	return builder.String()
 }
@@ -43,16 +46,22 @@ func FrameLocation(f runtime.Frame) Location {
 	if f.PC == 0 {
 		return Location{}
 	}
-	file := f.File
-	pkg, fn, pkgfn := "", f.Function, f.Function // pkgfn is "<Pkg>.<Func>"
-	slash := max(0, strings.LastIndexByte(pkgfn, '/'))
-	if dot := strings.IndexByte(pkgfn[slash:], '.'); dot >= 0 {
-		pkg, fn = pkgfn[:slash+dot], pkgfn[slash+dot+1:]
-		file = strings.TrimPrefix(strings.TrimPrefix(file, pkg), "/")
+	// f.Function is "<Pkg>.<Func>". The package path cannot contain '.'
+	// after the last '/' because the runtime escapes it as "%2e"
+	// (e.g. "gopkg.in/yaml%2ev3.Marshal"), so the first '.' after
+	// the last '/' separates the package path and the function name.
+	pkg, fn := "", f.Function
+	slash := max(0, strings.LastIndexByte(fn, '/'))
+	if dot := strings.IndexByte(fn[slash:], '.'); dot >= 0 {
+		pkg, fn = fn[:slash+dot], fn[slash+dot+1:]
+		// The escape format is the same as URL percent-encoding.
+		if p, err := url.PathUnescape(pkg); err == nil {
+			pkg = p
+		}
 	}
 	return Location{
 		Pkg:  pkg,
-		File: file,
+		File: f.File,
 		Line: f.Line,
 		Func: fn,
 	}
