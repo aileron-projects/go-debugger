@@ -83,7 +83,7 @@ func TestFramesLocations(t *testing.T) {
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			fs := debugger.FramesLocations(tc.frames)
-			if !(len(fs) == len(tc.want)) {
+			if len(fs) != len(tc.want) {
 				t.Errorf("length not match. want:%d got:%d", len(tc.want), len(fs))
 			}
 			for i, f := range fs {

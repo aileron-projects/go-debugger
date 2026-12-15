@@ -1,27 +1,26 @@
-
 # dump error example
 
 ## About this example
 
-This example shows how error dumps works.
+This example shows how error dumps work.
 
 ## Prepare
 
 ```sh
 git clone https://github.com/aileron-projects/go-debugger.git
-cd go-debugger/examples/DUMPERR/
+cd go-debugger/examples/dump_err/
 ```
 
 ## Run without tag `dumperr`
 
-Run the example without tag.
+Run the example without the tag.
 
 ```sh
-go run ./main.go 
+go run ./main.go
 ```
 
-It show the `VALIDATION_ERROR`.
-It does not show the `HTTP_ERROR`.
+It shows the `VALIDATION_ERROR` because `DumpErrAlways` does not require the tag.
+It does not show the `HTTP_ERROR` because `DumpErr` requires the tag.
 
 ```txt
 2026-08-01 11:21:38 [DEBUGGER][DUMPERR] dump error always
@@ -35,7 +34,7 @@ It does not show the `HTTP_ERROR`.
 
 ## Run with tag `dumperr`
 
-Run the example with tag.
+Run the example with the tag.
 
 ```sh
 go run -tags dumperr ./main.go

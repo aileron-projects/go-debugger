@@ -32,6 +32,14 @@ func TestDumpErrAlwaysTo(t *testing.T) {
 				"(*errors.errorString)(io: read/write on closed pipe)",
 			},
 		},
+		"nil error": {
+			errs: []error{nil, io.EOF},
+			wants: []string{
+				"Error: <nil>",
+				"Error: EOF",
+				"(*errors.errorString)(EOF)",
+			},
+		},
 	}
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {

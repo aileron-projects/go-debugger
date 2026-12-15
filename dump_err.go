@@ -13,16 +13,16 @@ import (
 )
 
 var (
-	// muDumpErr protects dumpErrTo
+	// muDumpErr protects dumpErrTo.
 	muDumpErr = sync.Mutex{}
-	// dumpErrTo is the error dump output destination.
-	// Use "GO_DEBUGGER_DUMPERR_OUTPUT" environment variable.
+	// dumpErrTo is the output destination of error dumps.
+	// It is set by the "GO_DEBUGGER_DUMPERR_OUTPUT" environment variable.
 	dumpErrTo io.Writer = os.Stdout
-	// dumpErrPkg is the package names to dump.
-	// If empty all dumps will be output.
-	// Use "GO_DEBUGGER_DUMPERR_PACKAGES" environment variable.
+	// dumpErrPkg is the list of package import paths whose error dumps are output.
+	// If empty, dumps from all packages are output.
+	// It is set by the "GO_DEBUGGER_DUMPERR_PACKAGES" environment variable.
 	dumpErrPkg []string = nil
-	// DumpErrConfig is the dump format config.
+	// DumpErrConfig is the format configuration of error dumps.
 	// See [spew.ConfigState].
 	DumpErrConfig = spew.ConfigState{
 		Indent:                  " ",
@@ -36,13 +36,14 @@ func init() {
 	dumpErrTo = getWriter(os.Getenv("GO_DEBUGGER_DUMPERR_OUTPUT"), "go-dumperr-*.log")
 	for s := range strings.SplitSeq(os.Getenv("GO_DEBUGGER_DUMPERR_PACKAGES"), ",") {
 		if dp := strings.TrimSpace(s); dp != "" {
-			dumpPkg = append(dumpPkg, dp)
+			dumpErrPkg = append(dumpErrPkg, dp)
 		}
 	}
 }
 
-// DumpErr prints error dumps.
-// DumpErr is effective when dump is enabled by build tag.
+// DumpErr prints dumps of the errors errs and the stack trace with the message msg.
+// It does nothing unless built with the "dumperr" tag.
+// It prints nothing when errs is empty.
 func DumpErr(msg string, errs ...error) {
 	if dumpErrEnabled {
 		muDumpErr.Lock()
@@ -51,24 +52,27 @@ func DumpErr(msg string, errs ...error) {
 	}
 }
 
-// DumpErrTo prints error dumps to the given writer.
-// DumpErrTo is effective when dump is enabled by build tag.
+// DumpErrTo prints dumps of the errors errs and the stack trace with the message msg to w.
+// It does nothing unless built with the "dumperr" tag.
+// Unlike [DumpErr], it does not lock w, so the caller must synchronize
+// concurrent writes to w.
 func DumpErrTo(w io.Writer, msg string, errs ...error) {
 	if dumpErrEnabled {
 		dumpErr(w, msg, errs...)
 	}
 }
 
-// DumpErrAlways prints object dumps.
-// Unlike [DumpErr] and [DumpErrTo], it does not requires build tags.
+// DumpErrAlways prints dumps of the errors errs and the stack trace with the message msg.
+// Unlike [DumpErr], it does not require the "dumperr" build tag.
 func DumpErrAlways(msg string, errs ...error) {
 	muDumpErr.Lock()
 	defer muDumpErr.Unlock()
 	dumpErr(dumpErrTo, msg, errs...)
 }
 
-// DumpErrAlwaysTo prints error dumps to the given writer.
-// Unlike [DumpErr] and [DumpErrTo], it does not requires build tags.
+// DumpErrAlwaysTo prints dumps of the errors errs and the stack trace with the message msg to w.
+// Unlike [DumpErrTo], it does not require the "dumperr" build tag.
+// It does not lock w, so the caller must synchronize concurrent writes to w.
 func DumpErrAlwaysTo(w io.Writer, msg string, errs ...error) {
 	dumpErr(w, msg, errs...)
 }
@@ -83,7 +87,7 @@ func dumpErr(w io.Writer, msg string, errs ...error) {
 		return
 	}
 
-	stack := make([]byte, 1<<13) // Read max 8kiB.
+	stack := make([]byte, 1<<13) // Read at most 8 KiB.
 	n := runtime.Stack(stack, false)
 
 	_, _ = w.Write([]byte(time.Now().Format(time.DateTime) + " [DEBUGGER][DUMPERR] " + msg + "\n"))
@@ -96,6 +100,10 @@ func dumpErr(w io.Writer, msg string, errs ...error) {
 	}
 	dc := &DumpErrConfig
 	for _, err := range errs {
+		if err == nil {
+			_, _ = pw.Write([]byte("┌── Error: <nil>\n"))
+			continue
+		}
 		_, _ = pw.Write([]byte("┌── Error: " + err.Error() + "\n"))
 		dc.Fdump(pw, err)
 	}

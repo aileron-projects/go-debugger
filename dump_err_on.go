@@ -2,6 +2,6 @@
 
 package debugger
 
-// dumpErrEnabled enables error dumps.
-// Use "-tags dumperr".
+// dumpErrEnabled reports whether error dumps are enabled.
+// Build with "-tags dumperr" to enable them.
 const dumpErrEnabled = true

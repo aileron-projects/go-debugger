@@ -28,10 +28,10 @@ func main() {
 		msg:   "parameter must be number",
 	}
 
-	// Run with the tag.
+	// Requires the tag.
 	// go run -tags dumperr ./main.go
 	debugger.DumpErr("dump error", e1)
 
-	// Tag is not required.
+	// Does not require the tag.
 	debugger.DumpErrAlways("dump error always", e2)
 }

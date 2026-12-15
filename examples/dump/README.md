@@ -2,7 +2,7 @@
 
 ## About this example
 
-This example shows how object dumps works.
+This example shows how object dumps work.
 
 ## Prepare
 
@@ -13,14 +13,14 @@ cd go-debugger/examples/dump/
 
 ## Run without tag `dump`
 
-Run the example without tag.
+Run the example without the tag.
 
 ```sh
-go run ./main.go 
+go run ./main.go
 ```
 
-It show the profile of `bob`.
-It does not show the profile of `alice`.
+It shows the profile of `bob` because `DumpAlways` does not require the tag.
+It does not show the profile of `alice` because `Dump` requires the tag.
 
 ```txt
 2026-08-01 11:13:16 [DEBUGGER][DUMP] dump always profile
@@ -44,7 +44,7 @@ It does not show the profile of `alice`.
 
 ## Run with tag `dump`
 
-Run the example with tag.
+Run the example with the tag.
 
 ```sh
 go run -tags dump ./main.go

@@ -15,7 +15,7 @@
 **Lightweight debugging utilities for Go.**
 
 Dump objects and errors with caller information, and switch them on/off with build tags.
-Debug calls can be left in the code: without the build tag, `Dump` and `DumpErr` do nothing.
+Debug calls can be left in the code: without the build tags, `Dump` and `DumpErr` do nothing.
 
 ## Features
 
@@ -23,7 +23,7 @@ Debug calls can be left in the code: without the build tag, `Dump` and `DumpErr`
 - **Error dumps** — error details plus stack trace, enabled with `-tags dumperr`.
 - **Caller info** — every dump includes package, file, function and line.
 - **Configurable output** — stdout, stderr, temp files or discard, via environment variables.
-- **Package filtering** — limit dumps to specific packages.
+- **Package filtering** — output dumps only from specific packages.
 - **Stack frame helpers** — `CallerFrame`, `CallerFrames`, `FrameLocation`, `FramesLocations`.
 
 ## Installation
@@ -128,12 +128,16 @@ fmt.Println(loc.String()) // Pkg:main File:main.go Func:main Line:10
 | Variable                       | Description                                                              |
 | ------------------------------ | ------------------------------------------------------------------------ |
 | `GO_DEBUGGER_DUMP_OUTPUT`      | Output of object dumps: `stdout` (default), `stderr`, `file`, `discard`. |
-| `GO_DEBUGGER_DUMP_PACKAGES`    | Comma-separated package names to dump. Empty means all packages.         |
+| `GO_DEBUGGER_DUMP_PACKAGES`    | Comma-separated import paths of packages to dump. Empty means all.       |
 | `GO_DEBUGGER_DUMPERR_OUTPUT`   | Output of error dumps: `stdout` (default), `stderr`, `file`, `discard`.  |
-| `GO_DEBUGGER_DUMPERR_PACKAGES` | Comma-separated package names to dump. Empty means all packages.         |
+| `GO_DEBUGGER_DUMPERR_PACKAGES` | Comma-separated import paths of packages to dump. Empty means all.       |
 
-With `file`, dumps are written to `go-dump-*.log` / `go-dumperr-*.log` in the system temp directory.
-An unknown value causes a panic at initialization.
+Output values are case-insensitive.
+With `file`, a new file `go-dump-*.log` / `go-dumperr-*.log` is created in the system temp directory at program start.
+Package filters must match the full import path (e.g. `github.com/foo/bar`); use `main` for the main package.
+
+> [!WARNING]
+> An unknown output value causes a panic at program start, even when built without the build tags.
 
 ```sh
 GO_DEBUGGER_DUMP_OUTPUT=stderr GO_DEBUGGER_DUMP_PACKAGES=main go run -tags dump .

@@ -6,19 +6,23 @@ import (
 	"strings"
 )
 
-// Location is the frame location.
+// Location is the source location of a stack frame.
 // See also [runtime.Frame].
 type Location struct {
-	// Pkg is package name.
+	// Pkg is the package import path (e.g. "github.com/foo/bar").
+	// It is "main" for the main package.
 	Pkg string `json:"pkg" msgpack:"pkg" xml:"pkg" yaml:"pkg"`
-	// File is the file name.
+	// File is the source file path.
 	File string `json:"file" msgpack:"file" xml:"file" yaml:"file"`
-	// Func is the function name.
+	// Func is the function name without the package path.
+	// Methods and closures are included, e.g. "(*T).Method" or "main.func1".
 	Func string `json:"func" msgpack:"func" xml:"func" yaml:"func"`
 	// Line is the line number.
 	Line int `json:"line" msgpack:"line" xml:"line" yaml:"line"`
 }
 
+// String returns the location in the form
+// "Pkg:<pkg> File:<file> Func:<func> Line:<line>".
 func (l *Location) String() string {
 	var builder strings.Builder
 	builder.Grow(80)
@@ -34,7 +38,7 @@ func (l *Location) String() string {
 }
 
 // FrameLocation converts [runtime.Frame] to [Location].
-// It returns zero-value Location when f is empty.
+// It returns the zero value of [Location] when f is the zero value of [runtime.Frame].
 func FrameLocation(f runtime.Frame) Location {
 	if f.PC == 0 {
 		return Location{}
@@ -54,7 +58,7 @@ func FrameLocation(f runtime.Frame) Location {
 	}
 }
 
-// FramesLocations returns a slice of [Location] from frames.
+// FramesLocations converts each [runtime.Frame] in fs to [Location].
 func FramesLocations(fs []runtime.Frame) []Location {
 	frames := make([]Location, len(fs))
 	for i := range fs {
@@ -63,11 +67,10 @@ func FramesLocations(fs []runtime.Frame) []Location {
 	return frames
 }
 
-// CallerFrame returns single caller frame.
-// skip is the number of stack frames to skip before recording frames.
-// skip=0 means the caller frame and skip=1 means the caller of the caller.
-// CallerFrame returns zero-value of [runtime.Frame]
-// when there is no frames to report.
+// CallerFrame returns a single caller frame.
+// skip is the number of stack frames to skip.
+// skip=0 means the caller of CallerFrame, and skip=1 means the caller of that caller.
+// It returns the zero value of [runtime.Frame] when there is no frame to report.
 // See also [runtime.Caller].
 func CallerFrame(skip int) runtime.Frame {
 	pc := make([]uintptr, 1)
@@ -79,12 +82,11 @@ func CallerFrame(skip int) runtime.Frame {
 	return frame
 }
 
-// CallerFrames returns a slice of caller frames.
-// skip is the number of stack frames to skip before recording frames.
-// skip=0 means the caller frame and skip=1 means the caller of the caller.
-// CallerFrames returns nil slice of [runtime.Frame]
-// when there is no frames to report.
-// CallerFrames returns 64 frames at maximum.
+// CallerFrames returns the caller frames, starting from the innermost one.
+// skip is the number of stack frames to skip.
+// skip=0 starts from the caller of CallerFrames, and skip=1 starts from the caller of that caller.
+// It returns nil when there is no frame to report.
+// It returns at most 64 frames.
 // See also [runtime.CallersFrames].
 func CallerFrames(skip int) []runtime.Frame {
 	pcs := make([]uintptr, 64) // Max 64 frames.

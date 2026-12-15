@@ -23,10 +23,10 @@ func main() {
 		experience: map[string]int{"Go": 3, "C": 6, "Java": 1, "Rust": 2},
 	}
 
-	// Run with the tag.
+	// Requires the tag.
 	// go run -tags dump ./main.go
 	debugger.Dump("dump profile", p1)
 
-	// Tag is not required.
+	// Does not require the tag.
 	debugger.DumpAlways("dump always profile", p2)
 }

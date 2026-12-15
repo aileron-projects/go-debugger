@@ -9,20 +9,21 @@ import (
 )
 
 var (
-	// createTemp creates temporary file.
-	// This variable is used for testing purpose.
+	// createTemp creates a temporary file.
+	// It is a variable so that tests can replace it.
 	createTemp = os.CreateTemp
 )
 
-// initDebug initialize debug output.
-// prefix specifies the file name prefix used for file output.
-// The argument writeTo means
-//   - "stdout": Standard output.
+// getWriter returns the output destination specified by writeTo.
+// writeTo is case-insensitive and takes one of the following values:
+//   - "" or "stdout": Standard output.
 //   - "stderr": Standard error output.
 //   - "discard": Discard all output.
-//   - "file": File output. The second arg createFile must be specified.
-//   - Others: Ignored.
-func getWriter(writeTo string, prefix string) io.Writer {
+//   - "file": A new temporary file whose name follows the pattern.
+//     See [os.CreateTemp] for the pattern format.
+//
+// It panics when writeTo is an unknown value or the file cannot be created.
+func getWriter(writeTo string, pattern string) io.Writer {
 	switch strings.ToLower(writeTo) {
 	case "", "stdout":
 		return os.Stdout
@@ -31,7 +32,7 @@ func getWriter(writeTo string, prefix string) io.Writer {
 	case "discard":
 		return io.Discard
 	case "file":
-		f, err := createTemp("", prefix)
+		f, err := createTemp("", pattern)
 		if err != nil {
 			err = fmt.Errorf("go-debugger/debugger: creating dump file failed [%w]", err)
 			panic(err)
@@ -43,7 +44,8 @@ func getWriter(writeTo string, prefix string) io.Writer {
 	}
 }
 
-// prefixWriter writes lines with prefix.
+// prefixWriter writes p to w, adding prefix at the start of each line.
+// newline reports whether the next write starts a new line.
 type prefixWriter struct {
 	w       io.Writer
 	newline bool

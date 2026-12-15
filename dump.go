@@ -15,14 +15,14 @@ import (
 var (
 	// muDump protects dumpTo and dumpPkg.
 	muDump = sync.Mutex{}
-	// dumpTo is the dump output destination.
-	// Use "GO_DEBUGGER_DUMP_OUTPUT" environment variable.
+	// dumpTo is the output destination of object dumps.
+	// It is set by the "GO_DEBUGGER_DUMP_OUTPUT" environment variable.
 	dumpTo io.Writer = os.Stdout
-	// dumpPkg is the package names to dump.
-	// If empty all dumps will be output.
-	// Use "GO_DEBUGGER_DUMP_PACKAGES" environment variable.
+	// dumpPkg is the list of package import paths whose object dumps are output.
+	// If empty, dumps from all packages are output.
+	// It is set by the "GO_DEBUGGER_DUMP_PACKAGES" environment variable.
 	dumpPkg []string = nil
-	// DumpConfig is the dump format config.
+	// DumpConfig is the format configuration of object dumps.
 	// See [spew.ConfigState].
 	DumpConfig = spew.ConfigState{
 		Indent:                  " ",
@@ -41,8 +41,8 @@ func init() {
 	}
 }
 
-// Dump prints object dumps.
-// Dump is effective when dump is enabled by build tag.
+// Dump prints dumps of the objects a with the message msg.
+// It does nothing unless built with the "dump" tag.
 func Dump(msg string, a ...any) {
 	if dumpEnabled {
 		muDump.Lock()
@@ -51,24 +51,27 @@ func Dump(msg string, a ...any) {
 	}
 }
 
-// DumpTo prints object dumps to the given writer.
-// DumpTo is effective when dump is enabled by build tag.
+// DumpTo prints dumps of the objects a with the message msg to w.
+// It does nothing unless built with the "dump" tag.
+// Unlike [Dump], it does not lock w, so the caller must synchronize
+// concurrent writes to w.
 func DumpTo(w io.Writer, msg string, a ...any) {
 	if dumpEnabled {
 		dump(w, msg, a...)
 	}
 }
 
-// DumpAlways prints object dumps.
-// Unlike [Dump] and [DumpTo], it does not requires build tags.
+// DumpAlways prints dumps of the objects a with the message msg.
+// Unlike [Dump], it does not require the "dump" build tag.
 func DumpAlways(msg string, a ...any) {
 	muDump.Lock()
 	defer muDump.Unlock()
 	dump(dumpTo, msg, a...)
 }
 
-// DumpAlwaysTo prints object dumps to the given writer.
-// Unlike [Dump] and [DumpTo], it does not requires build tags.
+// DumpAlwaysTo prints dumps of the objects a with the message msg to w.
+// Unlike [DumpTo], it does not require the "dump" build tag.
+// It does not lock w, so the caller must synchronize concurrent writes to w.
 func DumpAlwaysTo(w io.Writer, msg string, a ...any) {
 	dump(w, msg, a...)
 }
